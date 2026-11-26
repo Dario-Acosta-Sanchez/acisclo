@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel de tienda · Acisclo</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css">
+<style>
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:14px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:14px}
+.kpi span{font-size:12.5px;color:var(--mu)} .kpi b{display:block;font-size:30px;margin-top:2px;font-family:"Cormorant Garamond";font-weight:600}
+.box{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:16px;margin-top:12px;overflow-x:auto}
+.box h3{font-size:16px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #f0ebe1;white-space:nowrap}
+th{font-size:12px;color:var(--mu);font-weight:500}
+.st{display:inline-grid;grid-template-columns:24px 26px 24px;align-items:center;text-align:center;border:1px solid var(--ln);border-radius:8px;margin:2px}
+.st button{border:0;background:#f3efe7;height:24px;cursor:pointer;font-weight:700}
+.st i{font-style:normal;font-size:10px;color:var(--mu);grid-column:1/-1;border-bottom:1px solid var(--ln)}
+.st b.z{color:#c33}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:8px}
+.bars div{flex:1;background:var(--co);border-radius:6px 6px 0 0;position:relative;min-height:2px}
+.bars div span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--mu);white-space:nowrap}
+.bars div em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:10px;font-style:normal;font-weight:700}
+.rank div{display:grid;grid-template-columns:1fr auto;gap:8px;padding:6px 0;border-bottom:1px solid #f0ebe1;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:720px){.two{grid-template-columns:1fr}}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eee}
+.pill.pendiente{background:var(--or2)}.pill.recogida{background:#cfe9d6}.pill.cancelada,.pill.caducada{background:#f3d6d6}
+[hidden]{display:none!important}
+#login{min-height:80vh;display:grid;place-items:center;text-align:center}
+</style></head><body>
+<div class="ej">Panel de demostración · datos de ejemplo guardados solo en este navegador</div>
+<header class="top piel"><div class="wrap"><a class="marca" href="#">ACISCLO<small>PANEL DE TIENDA</small></a><nav><a href="index.html" target="_blank">Ver web</a></nav></div></header>
+<div class="wrap" id="login"><div><h2 style="font-size:26px">Panel de la tienda</h2><p style="color:var(--mu);margin:6px 0 16px">Demo: el PIN es 1234</p>
+<input id="pin" type="password" inputmode="numeric" maxlength="6" style="padding:12px;border-radius:10px;border:1.5px solid var(--ln);font-size:20px;width:160px;text-align:center"> <button class="btn" id="entrar">Entrar</button></div></div>
+<main class="wrap" id="app" hidden>
+  <div class="tabs" id="tabs"></div>
+  <section id="v"></section>
+</main>
+<div class="toast" id="toast"></div>
+<script src="db.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2400);}
+const fecha=s=>new Date(s).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const TABS={reservas:'Reservas',vender:'Vender',stock:'Stock por talla',historico:'Histórico de ventas'};
+let tab='reservas';
+$('#entrar').onclick=()=>{ if($('#pin').value==='1234'){ $('#login').hidden=true; $('#app').hidden=false; ir(tab);} else toast('PIN incorrecto'); };
+$('#pin').onkeydown=e=>{ if(e.key==='Enter') $('#entrar').click(); };
+function ir(t){ tab=t;
+  const pend=DB.reservas().filter(r=>r.estado==='pendiente').length;
+  $('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="chip ${k===t?'on':''}" data-t="${k}">${v}${k==='reservas'&&pend?` (${pend})`:''}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>ir(b.dataset.t));
+  V[t]();
+}
+const V={
+reservas(){
+  const rs=DB.reservas();
+  $('#v').innerHTML=`<div class="box"><h3>Reservas de la web</h3>${rs.length?`<table><tr><th>Fecha</th><th>Cliente</th><th>Modelo</th><th>Talla</th><th>Estado</th><th></th></tr>
+  ${rs.map(r=>`<tr><td>${fecha(r.fecha)}</td><td>${r.cliente}<br><a href="tel:${r.telefono}" style="font-size:12px">${r.telefono}</a></td><td>${r.nombre}</td><td><b>${r.talla}</b></td><td><span class="pill ${r.estado}">${r.estado}</span></td>
+  <td>${r.estado==='pendiente'?`<button class="btn s y" data-ok="${r.id}">Recogida y pagada</button> <button class="btn s l" style="color:var(--es)" data-no="${r.id}">Anular</button>`:''}</td></tr>`).join('')}</table>`
+  :'<p style="color:var(--mu)">Aún no hay reservas. Haz una desde la web para probar.</p>'}
+  <p style="font-size:12.5px;color:var(--mu);margin-top:10px">Al reservar, la talla se aparta del stock. Si no la recogen en ${CONFIG.horasReserva} h, vuelve sola al stock.</p></div>`;
+  $('#v').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{DB.recoger(b.dataset.ok);toast('Venta registrada');ir('reservas');});
+  $('#v').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{DB.cancelar(b.dataset.no);toast('Reserva anulada, talla devuelta al stock');ir('reservas');});
+},
+vender(){
+  const ps=DB.todos();
+  $('#v').innerHTML=`<div class="box" style="max-width:520px"><h3>Venta en mostrador</h3>
+  <label class="field">Modelo<select id="vp">${ps.map(p=>`<option value="${p.id}">${p.nombre} · ${CATS[p.categoria]}</option>`).join('')}</select></label>
+  <label class="field">Talla<select id="vt"></select></label>
+  <label class="field">Precio cobrado (€)<input id="vpr" type="number" step="0.01" min="0"></label>
+  <button class="btn d" style="margin-top:16px;width:100%" id="vok">Registrar venta</button></div>`;
+  const upd=()=>{const p=DB.producto($('#vp').value);$('#vt').innerHTML=Object.entries(p.stock).map(([t,n])=>`<option value="${t}" ${n?'':'disabled'}>${t} — ${n} en stock</option>`).join('');$('#vt').value=Object.keys(p.stock).find(t=>p.stock[t]>0)||'';$('#vpr').value=p.precio;};
+  $('#vp').onchange=upd; upd();
+  $('#vok').onclick=()=>{try{DB.vender({productoId:$('#vp').value,talla:$('#vt').value,precio:$('#vpr').value});toast('Venta registrada y stock actualizado');upd();}catch(e){toast(e.message);}};
+},
+stock(){
+  const ps=DB.todos(); const tot=ps.reduce((a,p)=>a+Object.values(p.stock).reduce((x,y)=>x+y,0),0);
+  $('#v').innerHTML=`<div class="kpis"><div class="kpi"><span>Pares en tienda</span><b>${tot}</b></div><div class="kpi"><span>Modelos</span><b>${ps.length}</b></div>
+  <div class="kpi"><span>Tallas agotadas</span><b>${ps.reduce((a,p)=>a+Object.values(p.stock).filter(n=>!n).length,0)}</b></div></div>
+  <div class="box"><h3>Stock por modelo y talla</h3><table><tr><th>Modelo</th><th>Precio</th><th>Tallas (− / +)</th></tr>
+  ${ps.map(p=>`<tr><td><b>${p.nombre}</b><br><span style="font-size:12px;color:var(--mu)">${CATS[p.categoria]}</span></td><td>${eur(p.precio)}</td>
+  <td style="white-space:normal">${Object.entries(p.stock).map(([t,n])=>`<span class="st"><i>${t}</i><button data-p="${p.id}" data-t="${t}" data-n="-1">−</button><b class="${n?'':'z'}">${n}</b><button data-p="${p.id}" data-t="${t}" data-n="1">+</button></span>`).join('')}</td></tr>`).join('')}</table></div>
+  <div class="box" style="max-width:520px"><h3>Añadir modelo</h3>
+  <label class="field">Nombre<input id="nn"></label>
+  <label class="field">Sección<select id="nc">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+  <label class="field">Tipo<select id="nt"><option value="deportiva">Deportiva</option><option value="zapato">Zapato</option><option value="bota">Bota / botín</option><option value="salon">Salón / bailarina</option><option value="casa">Zapatilla de casa</option></select></label>
+  <label class="field">Precio (€)<input id="np" type="number" step="0.01"></label>
+  <label class="field">Tallas (de – a)<span style="display:flex;gap:8px"><input id="t1" type="number" value="36"><input id="t2" type="number" value="42"></span></label>
+  <button class="btn d" style="margin-top:14px;width:100%" id="nok">Añadir al catálogo</button></div>`;
+  $('#v').querySelectorAll('.st button').forEach(b=>b.onclick=()=>{DB.ajustarStock(b.dataset.p,b.dataset.t,+b.dataset.n);V.stock();});
+  $('#nok').onclick=()=>{const n=$('#nn').value.trim(),a=+$('#t1').value,z=+$('#t2').value; if(!n||!(+$('#np').value)||z<a) return toast('Revisa nombre, precio y tallas');
+    DB.guardarProducto({nombre:n,categoria:$('#nc').value,tipo:$('#nt').value,precio:+$('#np').value,color:'#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0'),stock:Object.fromEntries(Array.from({length:z-a+1},(_,i)=>[String(a+i),0]))});
+    toast('Modelo añadido: ponle stock con los +');V.stock();};
+},
+historico(){
+  const vs=DB.ventas(), now=new Date(), mes=vs.filter(v=>new Date(v.fecha).getMonth()===now.getMonth()&&new Date(v.fecha).getFullYear()===now.getFullYear());
+  const fact=a=>a.reduce((s,v)=>s+v.precio,0);
+  const sem=[...Array(12)].map((_,i)=>{const fin=Date.now()-i*7*864e5,ini=fin-7*864e5;const a=vs.filter(v=>{const t=Date.parse(v.fecha);return t>ini&&t<=fin});return{n:a.length,lbl:new Date(ini).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})}}).reverse();
+  const mx=Math.max(1,...sem.map(s=>s.n));
+  const cuenta=k=>Object.entries(vs.reduce((o,v)=>(o[v[k]]=(o[v[k]]||0)+1,o),{})).sort((a,b)=>b[1]-a[1]);
+  $('#v').innerHTML=`<div class="kpis"><div class="kpi"><span>Pares vendidos este mes</span><b>${mes.length}</b></div><div class="kpi"><span>Facturación del mes</span><b>${eur(fact(mes))}</b></div>
+  <div class="kpi"><span>Ticket medio</span><b>${eur(vs.length?fact(vs)/vs.length:0)}</b></div><div class="kpi"><span>Ventas por reserva web</span><b>${Math.round(100*vs.filter(v=>v.origen==='reserva web').length/Math.max(1,vs.length))} %</b></div></div>
+  <div class="box"><h3>Pares vendidos por semana</h3><div class="bars" style="margin-bottom:22px">${sem.map(s=>`<div style="height:${100*s.n/mx}%"><em>${s.n}</em><span>${s.lbl}</span></div>`).join('')}</div></div>
+  <div class="two"><div class="box rank"><h3>Modelos más vendidos</h3>${cuenta('nombre').slice(0,6).map(([k,n])=>`<div><span>${k}</span><b>${n}</b></div>`).join('')}</div>
+  <div class="box rank"><h3>Tallas que más salen</h3>${cuenta('talla').slice(0,6).map(([k,n])=>`<div><span>Talla ${k}</span><b>${n}</b></div>`).join('')}</div></div>
+  <div class="box"><h3 style="display:flex;justify-content:space-between;align-items:center">Últimas ventas <button class="btn s l" style="color:var(--es)" id="csv">Descargar Excel (CSV)</button></h3>
+  <table><tr><th>Fecha</th><th>Modelo</th><th>Talla</th><th>Precio</th><th>Origen</th></tr>${vs.slice(0,40).map(v=>`<tr><td>${fecha(v.fecha)}</td><td>${v.nombre}</td><td>${v.talla}</td><td>${eur(v.precio)}</td><td>${v.origen}</td></tr>`).join('')}</table></div>`;
+  $('#csv').onclick=()=>{const c='﻿Fecha;Modelo;Sección;Talla;Precio;Origen\n'+vs.map(v=>[v.fecha.slice(0,16).replace('T',' '),v.nombre,CATS[v.categoria]||'',v.talla,String(v.precio).replace('.',','),v.origen].join(';')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='ventas-acisclo.csv';a.click();};
+}};
+const h=location.hash.match(/^#demo-?(\w*)/); if(h){ $('#login').hidden=true; $('#app').hidden=false; ir(h[1]||tab); }
+</script>
+</body></html>
